@@ -24,22 +24,26 @@ const userRegister = catchAsync(async (req: Request, res: Response) => {
 
 const getMyProfile = catchAsync(async (req: Request, res: Response) => {
 
- const {accessToken} = req.cookies;
- const verifyAccessToken = jwtUtils.verifyToken(accessToken, config.jwt_access_secret);
-
- if(typeof verifyAccessToken === "string") {
-    throw new Error("Invalid access token");
- }
-
- const profile = await userService.getMyProfileFromDB(verifyAccessToken.id);
+ const user = await userService.getMyProfileFromDB(req.user!.id);
  res.send({
     status: true,
     statusCode: httpStatus.OK,
     message: "User profile fetched successfully",
-    data: { profile }
+    data: { user }
  });
- console.log(verifyAccessToken);
-
 });
 
-export const userCreateController = { userRegister, getMyProfile };
+const updateMyProfile = catchAsync(async (req: Request, res: Response) => {
+  const payload = req.body;
+  const userId = req.user!.id;
+  const user = await userService.updateMyProfileInDB(userId, payload);
+
+  sendResponse(res, {
+    status: true,
+    statusCode: httpStatus.OK,
+    message: "User profile updated successfully",
+    data: { user }
+  });
+});
+
+export const userCreateController = { userRegister, getMyProfile, updateMyProfile };

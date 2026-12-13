@@ -67,4 +67,44 @@ async function getMyProfileFromDB(id: string) {
     
 }
 
-export const userService = { createUserintoDB, getMyProfileFromDB };
+async function updateMyProfileInDB(userId: string, payload: any) {
+    const { name, email, profilePhoto } = payload;
+    const user = await prisma.user.findUnique({
+        where: {
+            id: userId
+        }
+    });
+
+    if (!user) {
+        throw new appError(httpStatus.NOT_FOUND, "User not found");
+    }
+
+    const updatedUser = await prisma.user.update({
+        where: {
+            id: userId
+        },
+        data: {
+            name,
+            email
+        },
+        include: {
+            profile: true
+        },
+        omit: {
+            password: true
+        }
+    });
+
+    await prisma.profile.update({
+        where: {
+            userId: userId
+        },
+        data: {
+            profilePhoto: profilePhoto || null
+        }
+    });
+
+    return updatedUser;
+}
+
+export const userService = { createUserintoDB, getMyProfileFromDB, updateMyProfileInDB };
