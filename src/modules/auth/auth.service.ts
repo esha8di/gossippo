@@ -53,4 +53,45 @@ const refreshToken = jwtUtils.tokenCreate(
   return { accessToken, refreshToken };
 };
 
-export const authService = { userLogin };
+const refreshToken = async (refreshToken: string) => {
+    if (!refreshToken) {
+        throw new appError(401, "Refresh token is missing");
+    }
+
+    const verifyRefreshToken = jwtUtils.verifyToken(
+        refreshToken,
+        config.jwt_refresh_secret,
+    );
+
+    if (typeof verifyRefreshToken === "string") {
+        throw new appError(401, "Invalid refresh token");
+    }
+
+    const { id, name, email, role } = verifyRefreshToken as jwt.JwtPayload;
+
+    const jsonPlayload = {
+        id,
+        name,
+        email,
+        role,
+    };
+    const user = await prisma.user.findUnique({
+        where: {
+            id: id,
+        },
+    });
+
+    if (!user) {
+        throw new appError(401, "Invalid refresh token");
+    }
+
+    const accessToken = jwtUtils.tokenCreate(
+        jsonPlayload,
+        config.jwt_access_secret,
+        config.jwt_access_expires_in as jwt.SignOptions,
+    );
+
+    return { accessToken };
+};
+
+export const authService = { userLogin, refreshToken };
