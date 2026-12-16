@@ -21,7 +21,20 @@ const createPostinDb = async (payload: IPost, authorId: string) => {
 };
 
 // filtered + paginated list
-const getAllPostsFromDb = async (query: Record<string, unknown>) => {};
+const getAllPostsFromDb = async () => {
+    const posts = await prisma.post.findMany({
+        include: {
+            author: {
+                select: {
+                    id: true,
+                    name: true,
+                    email: true,
+                }
+            }
+        }
+    });
+    return posts;   
+};
 
 // aggregate content + user stats (admin)
 const getPostStatsFromDb = async () => {};

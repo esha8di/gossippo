@@ -23,7 +23,13 @@ const getAllPosts = catchAsync(async (req: Request, res: Response) => {
 
     const query = req.query;
 
-    const posts = await postService.getAllPostsFromDb(query);
+    const posts = await postService.getAllPostsFromDb();
+    sendResponse(res, {
+        status: true,
+        statusCode: 200,
+        message: "Posts retrieved successfully",
+        data: posts,
+    });
 });
 
 // GET /api/posts/stats  (ADMIN)
