@@ -15,7 +15,9 @@ router.get("/myposts", auth(Role.USER, Role.ADMIN), postController.getMyPosts);
 router.post("/", auth(Role.USER, Role.ADMIN), postController.createPost);
 
 router.get("/:postId", postController.getSinglePost);
+
 router.patch("/:postId", auth(Role.USER, Role.ADMIN), postController.updatePost);
+
 router.delete("/:postId", auth(Role.USER, Role.ADMIN), postController.deletePost);
 
 export const postsRouter = router;

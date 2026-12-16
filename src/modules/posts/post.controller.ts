@@ -1,6 +1,22 @@
 import { catchAsync } from "../../utils/catchAsync";
 import { Request, Response } from "express";
 import { postService } from "./post.service";
+import { sendResponse } from "../../utils/sendRespons";
+
+
+// POST /api/posts  (USER, ADMIN)
+const createPost = catchAsync(async (req: Request, res: Response) => {
+
+    const payload = req.body;
+    const authorId = req.user!.id;
+    const post = await postService.createPostinDb(payload, authorId);
+    sendResponse(res, {
+        status: true,
+        statusCode: 201,
+        message: "Post created successfully",
+        data: post,
+    });
+});
 
 // GET /api/posts  (Public)
 const getAllPosts = catchAsync(async (req: Request, res: Response) => {
@@ -28,22 +44,13 @@ const getSinglePost = catchAsync(async (req: Request, res: Response) => {
     const post = await postService.getSinglePostFromDb(postId as string);
 });
 
-// POST /api/posts  (USER, ADMIN)
-const createPost = catchAsync(async (req: Request, res: Response) => {
-
-    const payload = req.body;
-    const authorId = req.user!.id;
-    const post = await postService.createPostinDb(payload, authorId);
-});
-
-// PATCH /api/posts/:postId  (USER, ADMIN)
 const updatePost = catchAsync(async (req: Request, res: Response) => {
-    
     const { postId } = req.params;
     const payload = req.body;
     const user = req.user!;
-    const post = await postService.updatePostInDb(postId as string, payload, user);
+    await postService.updatePostInDb(postId as string, payload, user);
 });
+
 
 // DELETE /api/posts/:postId  (USER, ADMIN)
 const deletePost = catchAsync(async (req: Request, res: Response) => {
