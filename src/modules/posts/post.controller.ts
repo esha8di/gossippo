@@ -1,0 +1,63 @@
+import { catchAsync } from "../../utils/catchAsync";
+import { Request, Response } from "express";
+import { postService } from "./post.service";
+
+// GET /api/posts  (Public)
+const getAllPosts = catchAsync(async (req: Request, res: Response) => {
+
+    const query = req.query;
+
+    const posts = await postService.getAllPostsFromDb(query);
+});
+
+// GET /api/posts/stats  (ADMIN)
+const getPostStats = catchAsync(async (req: Request, res: Response) => {
+
+    const stats = await postService.getPostStatsFromDb();
+});
+
+// GET /api/posts/myposts  (USER, ADMIN)
+const getMyPosts = catchAsync(async (req: Request, res: Response) => {
+    const userId = req.user!.id;
+    const posts = await postService.getMyPostsFromDb(userId);
+});
+
+// GET /api/posts/:postId  (Public)
+const getSinglePost = catchAsync(async (req: Request, res: Response) => {
+    const { postId } = req.params;
+    const post = await postService.getSinglePostFromDb(postId as string);
+});
+
+// POST /api/posts  (USER, ADMIN)
+const createPost = catchAsync(async (req: Request, res: Response) => {
+
+    const payload = req.body;
+    const authorId = req.user!.id;
+    const post = await postService.createPostinDb(payload, authorId);
+});
+
+// PATCH /api/posts/:postId  (USER, ADMIN)
+const updatePost = catchAsync(async (req: Request, res: Response) => {
+    
+    const { postId } = req.params;
+    const payload = req.body;
+    const user = req.user!;
+    const post = await postService.updatePostInDb(postId as string, payload, user);
+});
+
+// DELETE /api/posts/:postId  (USER, ADMIN)
+const deletePost = catchAsync(async (req: Request, res: Response) => {
+    const { postId } = req.params;
+    const user = req.user!;
+    await postService.deletePostFromDb(postId as string, user);
+});
+
+export const postController = {
+    getAllPosts,
+    getPostStats,
+    getMyPosts,
+    getSinglePost,
+    createPost,
+    updatePost,
+    deletePost,
+};

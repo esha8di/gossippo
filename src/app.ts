@@ -4,6 +4,8 @@ import express, { Application, Request, Response } from "express"
 import config from "./config";
 import  { userRouter } from "./modules/user/user.router";
 import {authRouter} from "./modules/auth/auth.router";
+import { postsRouter } from "./modules/posts/post.router";
+import { commentsRouter } from "./modules/comments/comment.router";
 
 
 const app:Application = express();
@@ -24,6 +26,8 @@ app.get("/", (req:Request,res:Response) => {
 
 app.use("/app/users", userRouter);
 app.use("/app/auth", authRouter);
+app.use("/app/posts", postsRouter);
+app.use("/app/comments", commentsRouter);
 
 
 
