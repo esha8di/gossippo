@@ -36,14 +36,65 @@ const getAllPostsFromDb = async () => {
     return posts;   
 };
 
+
+// single post + increment views
+const getSinglePostFromDb = async (postId: string) => {
+    const post = await prisma.post.findUniqueOrThrow({
+        where: {
+            id: postId,
+        },
+        include: {
+            author: {
+                omit: {
+                    password: true,
+                }
+            }
+        }
+    });
+
+    const updatedPost = await prisma.post.update({
+        where: {
+            id: postId,
+        },
+        data: {
+            views: {
+                increment: 1,
+            }
+        }
+    });
+    return updatedPost;
+};
 // aggregate content + user stats (admin)
 const getPostStatsFromDb = async () => {};
 
 // posts created by the logged-in user
-const getMyPostsFromDb = async (userId: string) => {};
+const getMyPostsFromDb = async (userId: string) => {
+    const posts = await prisma.post.findMany({
+        where: {
+            authorId: userId,
+        },
+        orderBy: {
+            createdAt: "desc",
+        },
+        include: {
+            comments: true,
+            author: {
+                omit: {
+                    password: true,
+                }
+            },
+            _count: {
+                select: {
+                    comments: true,
+                }
+            }   
+        }
+        
+    });
+    return posts;
+};
 
-// single post + increment views
-const getSinglePostFromDb = async (postId: string) => {};
+
 
 
 

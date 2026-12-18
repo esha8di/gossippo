@@ -38,17 +38,33 @@ const getPostStats = catchAsync(async (req: Request, res: Response) => {
     const stats = await postService.getPostStatsFromDb();
 });
 
-// GET /api/posts/myposts  (USER, ADMIN)
-const getMyPosts = catchAsync(async (req: Request, res: Response) => {
-    const userId = req.user!.id;
-    const posts = await postService.getMyPostsFromDb(userId);
-});
 
 // GET /api/posts/:postId  (Public)
 const getSinglePost = catchAsync(async (req: Request, res: Response) => {
     const { postId } = req.params;
     const post = await postService.getSinglePostFromDb(postId as string);
+    sendResponse(res, {
+        status: true,
+        statusCode: 200,
+        message: "Post retrieved successfully",
+        data: post,
+    });
 });
+
+// GET /api/posts/myposts  (USER, ADMIN)
+const getMyPosts = catchAsync(async (req: Request, res: Response) => {
+    const userId = req.user!.id;
+    const posts = await postService.getMyPostsFromDb(userId);
+
+    sendResponse(res, {
+        status: true,
+        statusCode: 200,
+        message: "My posts retrieved successfully",
+        data: posts,
+    });
+});
+
+
 
 const updatePost = catchAsync(async (req: Request, res: Response) => {
     const { postId } = req.params;
