@@ -1,115 +1,220 @@
-import { Role } from "../../../generated/prisma/enums";
+import { Role, PostStatus,CommentStatus } from "../../../generated/prisma/enums";
 import { prisma } from "../../lib/prisma";
-import { IPost } from "./post.interface";
+import { IPost, IUpdatePost } from "./post.interface";
 
 type TAuthUser = {
-    id: string;
-    name: string;
-    email: string;
-    role: Role;
+  id: string;
+  name: string;
+  email: string;
+  role: Role;
 };
 
 // create post for the logged-in author
 const createPostinDb = async (payload: IPost, authorId: string) => {
-    const post = await prisma.post.create({
-        data: {
-            ...payload,
-            authorId: authorId,
-        },
-    });
-    return post;
+  const post = await prisma.post.create({
+    data: {
+      ...payload,
+      authorId: authorId,
+    },
+  });
+  return post;
 };
 
 // filtered + paginated list
 const getAllPostsFromDb = async () => {
-    const posts = await prisma.post.findMany({
-        include: {
-            author: {
-                select: {
-                    id: true,
-                    name: true,
-                    email: true,
-                }
-            }
-        }
-    });
-    return posts;   
+  const posts = await prisma.post.findMany({
+    include: {
+      author: {
+        select: {
+          id: true,
+          name: true,
+          email: true,
+        },
+      },
+    },
+  });
+  return posts;
 };
-
 
 // single post + increment views
 const getSinglePostFromDb = async (postId: string) => {
-    const post = await prisma.post.findUniqueOrThrow({
-        where: {
-            id: postId,
+  const transaction = await prisma.$transaction(async (tx) => {
+    await tx.post.update({
+      where: {
+        id: postId,
+      },
+      data: {
+        views: {
+          increment: 1,
         },
-        include: {
-            author: {
-                omit: {
-                    password: true,
-                }
-            }
-        }
+      },
     });
-
-    const updatedPost = await prisma.post.update({
-        where: {
-            id: postId,
+    // throw new Error("Simulated error for testing transaction rollback"); // Simulate an error to test rollback
+    const getPost = await tx.post.findUniqueOrThrow({
+      where: {
+        id: postId,
+      },
+      include: {
+        author: {
+          omit: {
+            password: true,
+          },
         },
-        data: {
-            views: {
-                increment: 1,
-            }
-        }
+        _count: {
+          select: {
+            comments: true,
+          },
+        },
+      },
     });
-    return updatedPost;
+    return getPost;
+  });
+  return transaction;
 };
 // aggregate content + user stats (admin)
-const getPostStatsFromDb = async () => {};
+const getPostStatsFromDb = async () => {
+  const trancsactionresult = await prisma.$transaction(async (tx) => {
+    const totalPosts = await tx.post.count();
+    const draftPosts = await tx.post.count({
+      where: {
+        status: PostStatus.DRAFT,
+      },
+    });
+    const publishedPosts = await tx.post.count({
+      where: {
+        status: PostStatus.PUBLISHED,
+      },
+    });
+    const archivedPosts = await tx.post.count({
+      where: {
+        status: PostStatus.ARCHIVED,
+      },
+
+      
+    });
+
+     const totalComments = await tx.comment.count();
+
+     const totalApprovedComments = await tx.comment.count({
+      where: {
+        status: CommentStatus.APPROVED,
+      },
+    });
+
+    const totalRejectedComments = await tx.comment.count({
+      where: {
+        status: CommentStatus.REJECTED,
+      },
+    });
+
+    const totalViews = await tx.post.aggregate({
+      _sum: {
+        views: true,
+      },
+    });
+
+
+
+    return {
+      totalPosts,
+      draftPosts,
+      publishedPosts,
+      archivedPosts,
+      totalComments,
+      totalApprovedComments,
+      totalRejectedComments,
+      totalViews,
+    };
+  });
+  return trancsactionresult;
+};
 
 // posts created by the logged-in user
 const getMyPostsFromDb = async (userId: string) => {
-    const posts = await prisma.post.findMany({
-        where: {
-            authorId: userId,
+  const posts = await prisma.post.findMany({
+    where: {
+      authorId: userId,
+    },
+    orderBy: {
+      createdAt: "desc",
+    },
+    include: {
+      comments: true,
+      author: {
+        omit: {
+          password: true,
         },
-        orderBy: {
-            createdAt: "desc",
+      },
+      _count: {
+        select: {
+          comments: true,
         },
-        include: {
-            comments: true,
-            author: {
-                omit: {
-                    password: true,
-                }
-            },
-            _count: {
-                select: {
-                    comments: true,
-                }
-            }   
-        }
-        
-    });
-    return posts;
+      },
+    },
+  });
+  return posts;
 };
 
-
-
-
-
 // update post (owner or admin)
-const updatePostInDb = async (postId: string, payload: any, user: TAuthUser) => {};
+const updatePostInDb = async (
+  postId: string,
+  userId: string,
+  payload: IUpdatePost,
+  isAdmin: boolean,
+) => {
+  const post = await prisma.post.findUniqueOrThrow({
+    where: {
+      id: postId,
+    },
+  });
+
+  if (post.authorId !== userId) {
+    throw new Error("You are not the owner of this post");
+  }
+
+  const updatedPost = await prisma.post.update({
+    where: {
+      id: postId,
+    },
+    data: {
+      ...payload,
+    },
+  });
+  return updatedPost;
+};
 
 // delete post (owner or admin)
-const deletePostFromDb = async (postId: string, user: TAuthUser) => {};
+const deletePostFromDb = async (
+  postId: string,
+  userId: string,
+  isAdmin: boolean,
+) => {
+  const post = await prisma.post.findUniqueOrThrow({
+    where: {
+      id: postId,
+    },
+  });
+  if (!post) {
+    throw new Error("Post not found");
+  }
+
+  if (!isAdmin && post.authorId !== userId) {
+    throw new Error("You are not the owner of this post");
+  }
+
+  await prisma.post.delete({
+    where: {
+      id: postId,
+    },
+  });
+};
 
 export const postService = {
-    getAllPostsFromDb,
-    getPostStatsFromDb,
-    getMyPostsFromDb,
-    getSinglePostFromDb,
-    createPostinDb,
-    updatePostInDb,
-    deletePostFromDb,
+  getAllPostsFromDb,
+  getPostStatsFromDb,
+  getMyPostsFromDb,
+  getSinglePostFromDb,
+  createPostinDb,
+  updatePostInDb,
+  deletePostFromDb,
 };

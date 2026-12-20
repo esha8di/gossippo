@@ -58,6 +58,7 @@ export const auth = (...requiredRoles: Role[]) => {
     }
 
     const { email, name, id, role } = verifyAccessToken as JwtPayload;
+    console.log(role, "role from token");
     // const requiredRole = [Role.ADMIN, Role.USER, Role.AUTHOR ];
 
     if (!requiredRoles.includes(role as Role)) {

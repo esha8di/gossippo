@@ -2,6 +2,7 @@ import { catchAsync } from "../../utils/catchAsync";
 import { Request, Response } from "express";
 import { postService } from "./post.service";
 import { sendResponse } from "../../utils/sendRespons";
+import { Role } from "../../../generated/prisma/client";
 
 
 // POST /api/posts  (USER, ADMIN)
@@ -10,6 +11,7 @@ const createPost = catchAsync(async (req: Request, res: Response) => {
     const payload = req.body;
     const authorId = req.user!.id;
     const post = await postService.createPostinDb(payload, authorId);
+    
     sendResponse(res, {
         status: true,
         statusCode: 201,
@@ -36,6 +38,12 @@ const getAllPosts = catchAsync(async (req: Request, res: Response) => {
 const getPostStats = catchAsync(async (req: Request, res: Response) => {
 
     const stats = await postService.getPostStatsFromDb();
+    sendResponse(res, {
+        status: true,
+        statusCode: 200,
+        message: "Post stats retrieved successfully",
+        data: stats,
+    });
 });
 
 
@@ -70,7 +78,16 @@ const updatePost = catchAsync(async (req: Request, res: Response) => {
     const { postId } = req.params;
     const payload = req.body;
     const user = req.user!;
-    await postService.updatePostInDb(postId as string, payload, user);
+    const isAdmin = user.role === "ADMIN";
+    const updatedPost = await postService.updatePostInDb(postId as string, user.id, payload, isAdmin);
+
+    sendResponse(res, {
+        status: true,
+        statusCode: 200,
+        message: "Post updated successfully",
+        data: updatedPost,
+
+    });
 });
 
 
@@ -78,7 +95,16 @@ const updatePost = catchAsync(async (req: Request, res: Response) => {
 const deletePost = catchAsync(async (req: Request, res: Response) => {
     const { postId } = req.params;
     const user = req.user!;
-    await postService.deletePostFromDb(postId as string, user);
+    const isAdmin = user.role === Role.ADMIN;
+    await postService.deletePostFromDb(postId as string, user.id, isAdmin);
+
+    sendResponse(res, {
+        status: true,
+        statusCode: 200,
+        message: "Post deleted successfully",
+        data: null,
+    }); 
+
 });
 
 export const postController = {
