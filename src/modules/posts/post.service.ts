@@ -74,46 +74,79 @@ const getSinglePostFromDb = async (postId: string) => {
 // aggregate content + user stats (admin)
 const getPostStatsFromDb = async () => {
   const trancsactionresult = await prisma.$transaction(async (tx) => {
-    const totalPosts = await tx.post.count();
-    const draftPosts = await tx.post.count({
-      where: {
-        status: PostStatus.DRAFT,
-      },
-    });
-    const publishedPosts = await tx.post.count({
-      where: {
-        status: PostStatus.PUBLISHED,
-      },
-    });
-    const archivedPosts = await tx.post.count({
-      where: {
-        status: PostStatus.ARCHIVED,
-      },
+    // const totalPosts = await tx.post.count();
+    // const draftPosts = await tx.post.count({
+    //   where: {
+    //     status: PostStatus.DRAFT,
+    //   },
+    // });
+    // const publishedPosts = await tx.post.count({
+    //   where: {
+    //     status: PostStatus.PUBLISHED,
+    //   },
+    // });
+    // const archivedPosts = await tx.post.count({
+    //   where: {
+    //     status: PostStatus.ARCHIVED,
+    //   },
 
       
-    });
+    // });
 
-     const totalComments = await tx.comment.count();
+    //  const totalComments = await tx.comment.count();
 
-     const totalApprovedComments = await tx.comment.count({
-      where: {
-        status: CommentStatus.APPROVED,
-      },
-    });
+    //  const totalApprovedComments = await tx.comment.count({
+    //   where: {
+    //     status: CommentStatus.APPROVED,
+    //   },
+    // });
 
-    const totalRejectedComments = await tx.comment.count({
-      where: {
-        status: CommentStatus.REJECTED,
-      },
-    });
+    // const totalRejectedComments = await tx.comment.count({
+    //   where: {
+    //     status: CommentStatus.REJECTED,
+    //   },
+    // });
 
-    const totalViews = await tx.post.aggregate({
-      _sum: {
-        views: true,
-      },
-    });
+    // const totalViews = await tx.post.aggregate({
+    //   _sum: {
+    //     views: true,
+    //   },
+    // });
 
-
+   const [totalPosts, draftPosts, publishedPosts, archivedPosts, totalComments, totalApprovedComments, totalRejectedComments, totalViews] = await Promise.all([
+      tx.post.count(),
+      tx.post.count({
+        where: {
+          status: PostStatus.DRAFT,
+        },
+      }),
+      tx.post.count({
+        where: {
+          status: PostStatus.PUBLISHED,
+        },
+      }),
+      tx.post.count({
+        where: {
+          status: PostStatus.ARCHIVED,
+        },
+      }),
+      tx.comment.count(),
+      tx.comment.count({
+        where: {
+          status: CommentStatus.APPROVED,
+        },
+      }),
+      tx.comment.count({
+        where: {
+          status: CommentStatus.REJECTED,
+        },
+      }),
+      tx.post.aggregate({
+        _sum: {
+          views: true,
+        },
+      }),
+    ]);
 
     return {
       totalPosts,
