@@ -23,6 +23,24 @@ const createPostinDb = async (payload: IPost, authorId: string) => {
 // filtered + paginated list
 const getAllPostsFromDb = async () => {
   const posts = await prisma.post.findMany({
+    where:{
+      AND : [
+        {
+          title:{
+            contains: "test",
+            mode: "insensitive",
+          }
+        },
+        {
+          content:{
+            contains: "test",
+            mode: "insensitive",
+          }
+        }
+
+      ]
+
+    },
     include: {
       author: {
         select: {
