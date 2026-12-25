@@ -1,5 +1,7 @@
 import { Role, PostStatus,CommentStatus } from "../../../generated/prisma/enums";
+import { Prisma } from "../../../generated/prisma/client";
 import { prisma } from "../../lib/prisma";
+import appError from "../../utils/appError";
 import { IPost, IUpdatePost } from "./post.interface";
 
 type TAuthUser = {
@@ -24,11 +26,62 @@ interface IPostQuery {
   search?: string;
   title?: string;
   content?: string;
+  status?: PostStatus;
+  isFeatured?: string; // "true" | "false"
+  tags?: string;       // "prisma,express"
+  authorId?: string;
   page?: number;
   limit?: number;
   sortBy?: string;
   sortOrder?: "asc" | "desc";
 }
+
+// builds the search/filter conditions (a new array on every call)
+const buildPostConditions = (query: IPostQuery) => {
+  const andConditions: Prisma.postWhereInput[] = [];
+
+  if (query.search) {
+    andConditions.push({
+      OR: [
+        { title: { contains: query.search, mode: "insensitive" } },
+        { content: { contains: query.search, mode: "insensitive" } },
+      ],
+    });
+  }
+
+  if (query.title) {
+    andConditions.push({ title: { contains: query.title, mode: "insensitive" } });
+  }
+
+  if (query.content) {
+    andConditions.push({ content: { contains: query.content, mode: "insensitive" } });
+  }
+
+  // ?status=PUBLISHED → exact match, must be DRAFT | PUBLISHED | ARCHIVED
+  if (query.status) {
+    if (!Object.values(PostStatus).includes(query.status)) {
+      throw new appError(400, `Invalid status. Use one of: ${Object.values(PostStatus).join(", ")}`);
+    }
+    andConditions.push({ status: query.status });
+  }
+
+  // ?isFeatured=true → URL values are strings, so compare with "true"
+  if (query.isFeatured) {
+    andConditions.push({ isFeatured: query.isFeatured === "true" });
+  }
+
+  // ?tags=prisma,express → post has at least one of these tags
+  if (query.tags) {
+    andConditions.push({ tags: { hasSome: query.tags.split(",").map((tag) => tag.trim()) } });
+  }
+
+  // ?authorId=... → posts by one author
+  if (query.authorId) {
+    andConditions.push({ authorId: query.authorId });
+  }
+
+  return andConditions;
+};
 
 // filtered + paginated list
 const getAllPostsFromDb = async (query: IPostQuery) => {
@@ -39,22 +92,11 @@ const getAllPostsFromDb = async (query: IPostQuery) => {
   const sortBy = query.sortBy || "createdAt"; // Default sorting field
   const sortOrder = query.sortOrder || "desc"; // Default sorting order
 
-  
+  const andConditions = buildPostConditions(query);
 
   const posts = await prisma.post.findMany({
     where: {
-      AND: [
-        query.search
-          ? {
-              OR: [
-                { title: { contains: query.search, mode: "insensitive" } },
-                { content: { contains: query.search, mode: "insensitive" } },
-              ],
-            }
-          : {},
-        query.title ? { title: { contains: query.title, mode: "insensitive" } } : {},
-        query.content ? { content: { contains: query.content, mode: "insensitive" } } : {},
-      ],
+      AND: andConditions,
     },
     orderBy: {
       [sortBy]: sortOrder,
