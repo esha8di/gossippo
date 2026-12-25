@@ -20,27 +20,48 @@ const createPostinDb = async (payload: IPost, authorId: string) => {
   return post;
 };
 
+interface IPostQuery {
+  search?: string;
+  title?: string;
+  content?: string;
+  page?: number;
+  limit?: number;
+  sortBy?: string;
+  sortOrder?: "asc" | "desc";
+}
+
 // filtered + paginated list
-const getAllPostsFromDb = async () => {
+const getAllPostsFromDb = async (query: IPostQuery) => {
+
+  const page = query.page ? parseInt(query.page.toString()) : 1;
+  const limit = query.limit ? parseInt(query.limit.toString()) : 10;
+  const skip = (page - 1) * limit;
+  const sortBy = query.sortBy || "createdAt"; // Default sorting field
+  const sortOrder = query.sortOrder || "desc"; // Default sorting order
+
+  
+
   const posts = await prisma.post.findMany({
-    where:{
-      AND : [
-        {
-          title:{
-            contains: "test",
-            mode: "insensitive",
-          }
-        },
-        {
-          content:{
-            contains: "test",
-            mode: "insensitive",
-          }
-        }
-
-      ]
-
+    where: {
+      AND: [
+        query.search
+          ? {
+              OR: [
+                { title: { contains: query.search, mode: "insensitive" } },
+                { content: { contains: query.search, mode: "insensitive" } },
+              ],
+            }
+          : {},
+        query.title ? { title: { contains: query.title, mode: "insensitive" } } : {},
+        query.content ? { content: { contains: query.content, mode: "insensitive" } } : {},
+      ],
     },
+    orderBy: {
+      [sortBy]: sortOrder,
+    },
+    skip: skip,
+    take: limit,
+
     include: {
       author: {
         select: {

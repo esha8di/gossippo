@@ -25,7 +25,7 @@ const getAllPosts = catchAsync(async (req: Request, res: Response) => {
 
     const query = req.query;
 
-    const posts = await postService.getAllPostsFromDb();
+    const posts = await postService.getAllPostsFromDb(query);
     sendResponse(res, {
         status: true,
         statusCode: 200,
