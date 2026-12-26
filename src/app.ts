@@ -6,6 +6,8 @@ import  { userRouter } from "./modules/user/user.router";
 import {authRouter} from "./modules/auth/auth.router";
 import { postsRouter } from "./modules/posts/post.router";
 import { commentsRouter } from "./modules/comments/comment.router";
+import { notFound } from "./middleware/notFound";
+import { globalErrorHandler } from "./middleware/globalErrorHandler";
 
 
 const app:Application = express();
@@ -29,7 +31,9 @@ app.use("/app/auth", authRouter);
 app.use("/app/posts", postsRouter);
 app.use("/app/comments", commentsRouter);
 
-
+// These must stay after all routes, with the error handler last
+app.use(notFound);
+app.use(globalErrorHandler);
 
 export default app;
 
