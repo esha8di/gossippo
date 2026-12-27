@@ -6,6 +6,7 @@ import  { userRouter } from "./modules/user/user.router";
 import {authRouter} from "./modules/auth/auth.router";
 import { postsRouter } from "./modules/posts/post.router";
 import { commentsRouter } from "./modules/comments/comment.router";
+import { subscriptionRouter } from "./modules/subscription/subscription.router";
 import { notFound } from "./middleware/notFound";
 import { globalErrorHandler } from "./middleware/globalErrorHandler";
 
@@ -30,6 +31,7 @@ app.use("/app/users", userRouter);
 app.use("/app/auth", authRouter);
 app.use("/app/posts", postsRouter);
 app.use("/app/comments", commentsRouter);
+app.use("/app/subscriptions", subscriptionRouter);
 
 // These must stay after all routes, with the error handler last
 app.use(notFound);

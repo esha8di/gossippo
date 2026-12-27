@@ -10,6 +10,7 @@ model user {
   profile      profile?
   posts        post[]
   comments     comment[]
+  subscription subscription?
 
   @@map("users")
 }
