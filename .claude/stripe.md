@@ -67,9 +67,9 @@
 6. **Add the `/webhook` route in `src/app.ts`:**
    - Keep it **above** `express.json()`, because Stripe needs the raw body
    - Use `express.raw({ type: "application/json" })`
-   - Check the signature with `stripe.webhooks.constructEvent(...)`
-   - Handle each event in `switch (event.type)`
-   - Reply with `response.json({ received: true })`
+   - The route calls `stripeController.handleWebhook`
+   - `src/modules/stripe/stripe.controller.ts`: gets the request and replies `{ received: true }`
+   - `src/modules/stripe/stripe.service.ts`: checks the signature with `stripe.webhooks.constructEvent(...)` and handles each event in `switch (event.type)`
 7. **Restart the server** so it reads the new `.env` values.
 
 ## Part 3: Test it
@@ -90,7 +90,7 @@
 | `payment_method_types does not exist` | Remove it, or use `allowed_payment_method_types` |
 | `must specify events to forward` | Add `--events` to the `stripe listen` command |
 | Webhook returns 404 | The `--forward-to` URL must match the route: `/webhook` |
-| `Webhook signature verification failed` | Copy the `whsec_` secret again and restart the server |
+| `Invalid webhook signature` | Copy the `whsec_` secret again and restart the server |
 
 ## Still to do
 
