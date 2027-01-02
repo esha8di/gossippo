@@ -50,7 +50,7 @@
    ```
 2. **Add the script to `package.json`:**
    ```json
-   "stripe:webhook": "stripe listen --events payment_intent.succeeded,payment_method.attached --forward-to localhost:5000/webhook"
+   "stripe:webhook": "stripe listen --events checkout.session.completed,customer.subscription.updated,customer.subscription.deleted,payment_intent.succeeded,payment_method.attached --forward-to localhost:5000/webhook"
    ```
 3. **Run it and copy the secret** it prints (starts with `whsec_`):
    ```bash
@@ -94,8 +94,8 @@
 
 ## Still to do
 
-- [ ] Write the code for the two webhook events (both are empty `TODO`s now)
-- [ ] Save the subscription after payment. Use the `checkout.session.completed` event with `handleCheckoutCompleted`, which is already in the service
-- [ ] Update the subscription when it renews or ends. Use `customer.subscription.updated` and `customer.subscription.deleted` with `handleSubscriptionChanged`
-- [ ] Add those three events to the `stripe:webhook` script
+- [ ] Write the code for `payment_intent.succeeded` and `payment_method.attached` if needed (both are empty `TODO`s now)
+- [x] Save the subscription after payment (`checkout.session.completed`)
+- [x] Update the subscription when it renews or changes (`customer.subscription.updated`)
+- [x] Mark the subscription `CANCELED` when it ends (`customer.subscription.deleted`)
 - [ ] Stop users who are already `ACTIVE` from paying again
