@@ -68,7 +68,7 @@
    - Keep it **above** `express.json()`, because Stripe needs the raw body
    - Use `express.raw({ type: "application/json" })`
    - The route calls `stripeController.handleWebhook`
-   - `src/modules/stripe/stripe.controller.ts`: gets the request and replies `{ received: true }`
+   - `src/modules/stripe/stripe.controller.ts`: gets the request and replies with `sendResponse` (status 200)
    - `src/modules/stripe/stripe.service.ts`: checks the signature with `stripe.webhooks.constructEvent(...)` and handles each event in `switch (event.type)`
 7. **Restart the server** so it reads the new `.env` values.
 
